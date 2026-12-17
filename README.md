@@ -1,6 +1,6 @@
 # LogForge
 
-A log processing and analysis engine written in C++20: streaming input, several log formats,
+A high performance log processing and analysis engine written in C++20: streaming input, several log formats,
 filtering, search, error statistics and a multithreaded pipeline with ordered output.
 
 ## Quick start
