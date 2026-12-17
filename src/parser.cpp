@@ -191,6 +191,36 @@ bool parse_json(std::string_view s, LogEntry& entry) {
     return pos == s.size();
 }
 
+// logfmt: `key=value key="quoted value"`.
+bool parse_logfmt(std::string_view s, LogEntry& entry) {
+    std::size_t pos = 0;
+    std::string value;
+    while (pos < s.size()) {
+        const auto eq = s.find('=', pos);
+        if (eq == std::string_view::npos) return false;
+        const std::string_view key = s.substr(pos, eq - pos);
+        if (key.empty() || key.find(' ') != std::string_view::npos) return false;
+        pos = eq + 1;
+        if (pos < s.size() && s[pos] == '"') {
+            if (!read_quoted(s, pos, value)) return false;
+        } else {
+            const auto end = s.find(' ', pos);
+            value = s.substr(pos, end == std::string_view::npos ? end : end - pos);
+            pos += value.size();
+        }
+        assign_field(entry, key, value);
+        skip_space(s, pos);
+    }
+    return true;
+}
+
+bool starts_like_logfmt(std::string_view s) noexcept {
+    for (const std::string_view prefix : {"ts=", "time=", "timestamp=", "level=", "severity="}) {
+        if (s.starts_with(prefix)) return true;
+    }
+    return false;
+}
+
 }  // namespace
 
 LogEntry parse_line(std::string_view line) {
@@ -206,6 +236,15 @@ LogEntry parse_line(std::string_view line) {
         entry.message = line;
         entry.malformed = true;
         return entry;
+    }
+    if (starts_like_logfmt(line)) {
+        if (parse_logfmt(line, entry)) {
+            entry.structured = true;
+            return entry;
+        }
+        entry = LogEntry{};
+        entry.raw = line;
+        entry.malformed = true;
     }
     parse_plain(line, entry);
     return entry;
