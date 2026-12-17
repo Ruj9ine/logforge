@@ -29,6 +29,8 @@ target_compile_definitions(logforge PRIVATE LOGFORGE_VERSION="${PROJECT_VERSION}
 
 if(LOGFORGE_BUILD_TOOLS)
   add_executable(generate_logs tools/generate_logs.cpp)
+  add_executable(logforge_bench bench/bench_main.cpp)
+  target_link_libraries(logforge_bench PRIVATE logforge_core)
 endif()
 
 if(LOGFORGE_BUILD_TESTS AND EXISTS "${CMAKE_SOURCE_DIR}/tests/CMakeLists.txt")
