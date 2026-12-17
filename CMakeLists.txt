@@ -29,3 +29,4 @@ endif()
 
 target_sources(logforge_core PRIVATE src/log_level.cpp)
 target_sources(logforge_core PRIVATE src/timestamp.cpp)
+target_sources(logforge_core PRIVATE src/parser.cpp)
