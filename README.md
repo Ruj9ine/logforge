@@ -31,4 +31,3 @@ logforge errors --top 5 logs/
 `ctest --preset release` runs the GoogleTest suite. CI also runs it with AddressSanitizer,
 UndefinedBehaviorSanitizer and ThreadSanitizer. API docs: `doxygen Doxyfile`.
 
-Developed with AI assistance.
