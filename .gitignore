@@ -1,0 +1,17 @@
+build/
+out/
+*.o
+*.obj
+*.a
+*.lib
+*.exe
+*.pdb
+*.log
+!examples/*.log
+docs/api/
+.vscode/
+.idea/
+.vs/
+CMakeUserPresets.json
+.env
+*.bundle
