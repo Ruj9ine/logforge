@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <atomic>
+#include <csignal>
 #include <fstream>
 #include <iostream>
 #include <string>
@@ -12,6 +14,16 @@
 namespace {
 
 using namespace logforge;
+
+std::atomic<bool> g_stop{false};
+static_assert(std::atomic<bool>::is_always_lock_free, "needed inside a signal handler");
+
+// A handler may do very little safely: set a flag and let the pipeline wind down.
+// A second Ctrl+C gets the default behaviour and ends the process at once.
+extern "C" void request_stop(int signal) {
+    g_stop.store(true);
+    std::signal(signal, SIG_DFL);
+}
 
 void print_stats(std::ostream& out, const PipelineResult& r) {
     const Stats& s = r.stats;
@@ -45,6 +57,10 @@ int run(const Options& options) {
     job.limit = options.limit;
     job.threads = options.threads != 0 ? options.threads
                                        : std::max(1U, std::thread::hardware_concurrency());
+
+    job.stop = &g_stop;
+    std::signal(SIGINT, request_stop);
+    std::signal(SIGTERM, request_stop);
 
     std::ofstream file;
     if (options.output) {
