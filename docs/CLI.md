@@ -10,7 +10,7 @@
 | `--text S`, `-i` | substring of the line; `-i` ignores ASCII case |
 | `--format text\|json\|csv` | output of `filter` and `search` |
 | `--output FILE` | write results to a file |
-| `--limit N` | stop after N matches |
+| `--limit N` | stop after N matches (`filter` and `search`) |
 | `--top N` | rows shown by `errors` |
 | `--threads N` | 0 or omitted: one per hardware thread |
 | `--config FILE` | `key = value` lines; flags override them |
