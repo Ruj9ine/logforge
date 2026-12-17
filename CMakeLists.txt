@@ -9,6 +9,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/bin>")
 
 option(LOGFORGE_BUILD_TESTS "Build unit tests" ON)
+option(LOGFORGE_BUILD_TOOLS "Build the log generator and benchmark" ON)
 
 if(MSVC)
   add_compile_options(/W4 /permissive- /utf-8)
@@ -25,6 +26,10 @@ target_link_libraries(logforge_core PUBLIC Threads::Threads)
 add_executable(logforge apps/main.cpp)
 target_link_libraries(logforge PRIVATE logforge_core)
 target_compile_definitions(logforge PRIVATE LOGFORGE_VERSION="${PROJECT_VERSION}")
+
+if(LOGFORGE_BUILD_TOOLS)
+  add_executable(generate_logs tools/generate_logs.cpp)
+endif()
 
 if(LOGFORGE_BUILD_TESTS AND EXISTS "${CMAKE_SOURCE_DIR}/tests/CMakeLists.txt")
   enable_testing()
