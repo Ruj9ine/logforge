@@ -12,6 +12,8 @@ struct Filter {
     std::optional<LogLevel> min_level;
     std::optional<Timestamp> since;
     std::optional<Timestamp> until;
+    std::string text;          ///< substring of the raw line
+    bool ignore_case = false;  ///< ASCII case folding only
 
     bool matches(const LogEntry& entry) const;
 };
