@@ -8,7 +8,7 @@ if(NOT GTest_FOUND)
   FetchContent_MakeAvailable(googletest)
 endif()
 
-add_executable(logforge_tests test_log_level.cpp test_timestamp.cpp test_parser.cpp test_line_reader.cpp test_filter.cpp test_formatter.cpp)
+add_executable(logforge_tests test_log_level.cpp test_timestamp.cpp test_parser.cpp test_line_reader.cpp test_filter.cpp test_formatter.cpp test_stats.cpp)
 target_link_libraries(logforge_tests PRIVATE logforge_core GTest::gtest_main)
 
 include(GoogleTest)
