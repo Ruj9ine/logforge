@@ -1,0 +1,6 @@
+PROJECT_NAME     = LogForge
+OUTPUT_DIRECTORY = docs/api
+INPUT            = include
+RECURSIVE        = YES
+GENERATE_LATEX   = NO
+QUIET            = YES
