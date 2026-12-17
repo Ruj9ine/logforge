@@ -22,6 +22,10 @@ add_library(logforge_core STATIC)
 target_include_directories(logforge_core PUBLIC include)
 target_link_libraries(logforge_core PUBLIC Threads::Threads)
 
+add_executable(logforge apps/main.cpp)
+target_link_libraries(logforge PRIVATE logforge_core)
+target_compile_definitions(logforge PRIVATE LOGFORGE_VERSION="${PROJECT_VERSION}")
+
 if(LOGFORGE_BUILD_TESTS AND EXISTS "${CMAKE_SOURCE_DIR}/tests/CMakeLists.txt")
   enable_testing()
   add_subdirectory(tests)
