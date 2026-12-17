@@ -28,3 +28,4 @@ if(LOGFORGE_BUILD_TESTS AND EXISTS "${CMAKE_SOURCE_DIR}/tests/CMakeLists.txt")
 endif()
 
 target_sources(logforge_core PRIVATE src/log_level.cpp)
+target_sources(logforge_core PRIVATE src/timestamp.cpp)
