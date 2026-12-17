@@ -29,3 +29,15 @@ TEST(LineReaderTest, TruncatesOverlongLines) {
 TEST(LineReaderTest, ThrowsForMissingFile) {
     EXPECT_THROW(LineReader("no/such/file.log"), std::runtime_error);
 }
+
+TEST(LineReaderTest, JoinsLinesThatCrossBlockBoundaries) {
+    const std::string first((1U << 18) - 1, 'a');
+    const TempFile file(first + "\r\n" + "second\n");
+    LineReader reader(file.path());
+    std::string line;
+    ASSERT_TRUE(reader.next(line));
+    EXPECT_EQ(line, first);
+    ASSERT_TRUE(reader.next(line));
+    EXPECT_EQ(line, "second");
+    EXPECT_FALSE(reader.next(line));
+}
