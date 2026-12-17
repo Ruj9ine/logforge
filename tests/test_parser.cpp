@@ -31,3 +31,26 @@ TEST(ParserTest, FlagsImpossibleDateAsMalformed) {
     EXPECT_FALSE(e.timestamp.has_value());
     EXPECT_EQ(e.level, LogLevel::Error);
 }
+
+TEST(ParserTest, ParsesJsonWithEscapesAndNestedValues) {
+    const auto e = parse_line(
+        R"({"ts":"2026-01-15T10:00:00Z","level":"error","ctx":{"a":[1,"}"]},"msg":"bad \"id\""})");
+    EXPECT_EQ(e.level, LogLevel::Error);
+    EXPECT_EQ(e.message, "bad \"id\"");
+    EXPECT_FALSE(e.malformed);
+}
+
+TEST(ParserTest, RecoversFromBrokenJson) {
+    for (const char* line : {"{", "{\"level\":", "{\"msg\":\"x", "{\"a\":\"\\u12", "{\"a\":{"}) {
+        const auto e = parse_line(line);
+        EXPECT_TRUE(e.malformed) << line;
+        EXPECT_EQ(e.message, line);
+    }
+}
+
+TEST(ParserTest, ParsesLogfmt) {
+    const auto e = parse_line("level=warn service=api msg=\"slow request\" ms=900");
+    EXPECT_EQ(e.level, LogLevel::Warn);
+    EXPECT_EQ(e.component, "api");
+    EXPECT_EQ(e.message, "slow request");
+}
