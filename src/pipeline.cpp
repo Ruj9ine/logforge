@@ -1,8 +1,12 @@
 #include "logforge/pipeline.hpp"
 
+#include <exception>
 #include <functional>
+#include <future>
 #include <stdexcept>
+#include <thread>
 
+#include "logforge/bounded_queue.hpp"
 #include "logforge/line_reader.hpp"
 #include "logforge/parser.hpp"
 
@@ -97,15 +101,82 @@ bool collect(const PipelineOptions& options, PipelineResult& summary, BatchResul
     return more;
 }
 
+struct Job {
+    Batch batch;
+    std::promise<BatchResult> promise;
+};
+
+// One producer reads, N workers parse, and the calling thread writes in order.
+// `ordered` holds futures in input order; its capacity bounds the batches in memory.
+void run_parallel(const PipelineOptions& options, PipelineResult& summary) {
+    BoundedQueue<Job> work(options.threads * 2U);
+    BoundedQueue<std::future<BatchResult>> ordered(options.threads * 4U);
+    PipelineResult reader_summary;  // touched only by the producer until it is joined
+    std::exception_ptr reader_error;
+
+    {
+        std::vector<std::jthread> workers;
+        std::jthread producer;
+
+        // Closing on every exit path (including exceptions) unblocks all threads
+        // before the jthread destructors join them.
+        struct Closer {
+            BoundedQueue<Job>& work;
+            BoundedQueue<std::future<BatchResult>>& ordered;
+            ~Closer() {
+                work.close();
+                ordered.close();
+            }
+        } closer{work, ordered};
+
+        for (unsigned i = 0; i < options.threads; ++i) {
+            workers.emplace_back([&] {
+                while (auto job = work.pop()) {
+                    try {
+                        job->promise.set_value(process(options, job->batch));
+                    } catch (...) {
+                        job->promise.set_exception(std::current_exception());
+                    }
+                }
+            });
+        }
+        producer = std::jthread([&] {
+            try {
+                read_batches(options, reader_summary, [&](Batch&& batch) {
+                    Job job{std::move(batch), {}};
+                    return ordered.push(job.promise.get_future()) && work.push(std::move(job));
+                });
+            } catch (...) {
+                reader_error = std::current_exception();
+            }
+            work.close();
+            ordered.close();
+        });
+
+        std::uint64_t written = 0;
+        while (auto next = ordered.pop()) {
+            if (!collect(options, summary, next->get(), written)) break;
+        }
+    }
+
+    if (reader_error) std::rethrow_exception(reader_error);
+    summary.truncated = reader_summary.truncated;
+    summary.errors = std::move(reader_summary.errors);
+}
+
 }  // namespace
 
 PipelineResult run_pipeline(const PipelineOptions& options) {
     PipelineResult summary;
-    std::uint64_t written = 0;
     if (options.out != nullptr) *options.out << output_header(options.format);
-    read_batches(options, summary, [&](Batch&& batch) {
-        return collect(options, summary, process(options, batch), written);
-    });
+    if (options.threads > 1) {
+        run_parallel(options, summary);
+    } else {
+        std::uint64_t written = 0;
+        read_batches(options, summary, [&](Batch&& batch) {
+            return collect(options, summary, process(options, batch), written);
+        });
+    }
     summary.interrupted = stop_requested(options);
     return summary;
 }

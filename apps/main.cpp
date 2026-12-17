@@ -1,7 +1,8 @@
-#include <cstdio>
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "logforge/cli.hpp"
@@ -42,6 +43,8 @@ int run(const Options& options) {
     job.filter = options.filter;
     job.format = options.format;
     job.limit = options.limit;
+    job.threads = options.threads != 0 ? options.threads
+                                       : std::max(1U, std::thread::hardware_concurrency());
 
     std::ofstream file;
     if (options.output) {
