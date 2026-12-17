@@ -1,0 +1,8 @@
+2026-01-15 10:00:00 INFO [api] server started on port 8080
+2026-01-15 10:00:04 DEBUG [db] pool size 10
+[2026-01-15T10:01:12Z] [WARN] slow query took 1200 ms
+2026-01-15 10:02:30 ERROR [db] connection timeout after 30 s
+{"ts":"2026-01-15T10:03:00Z","level":"error","service":"db","msg":"connection timeout after 45 s"}
+level=fatal time=2026-01-16T08:00:00Z service=auth msg="token store unavailable"
+java.net.SocketException: Connection reset
+2026-13-99 ERROR this date is impossible
